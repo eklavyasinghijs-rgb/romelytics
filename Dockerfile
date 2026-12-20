@@ -21,11 +21,9 @@ COPY frontend/ ./frontend/
 # Cache dir for photos
 RUN mkdir -p /app/cache/photos
 
-ENV ROMELYTICS_DB_HOST=mysql \
-    ROMELYTICS_DB_PORT=3306 \
-    ROMELYTICS_DB_USER=root \
-    ROMELYTICS_DB_PASSWORD=YourNewPassword \
-    ROMELYTICS_DB_NAME=romelytics
+# Database settings come from the host environment:
+# Railway MYSQL_URL / MYSQL* variables, or ROMELYTICS_DB_* variables.
+# Defaults are in backend/config.py.
 
 EXPOSE 8000
 
