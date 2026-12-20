@@ -1,0 +1,9 @@
+.git
+__pycache__
+*.pyc
+db/
+cache/photos/
+.env
+.venv
+node_modules
+README.md

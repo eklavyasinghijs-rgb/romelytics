@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RomeLytics · Hotel review sentiment (NLP)</title>
+<link rel="stylesheet" href="/static/styles.css?v=4">
+</head>
+<body>
+<div class="bg-glow glow-a"></div>
+<div class="bg-glow glow-b"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">R</div>
+    <div>
+      <h1>Rome<span>Lytics</span></h1>
+      <p>NLP review sentiment for Rome Airbnb hotels</p>
+    </div>
+  </div>
+  <div class="top-meta">
+    <span class="pill" id="dbPill">● Loading data…</span>
+    <span class="pill ghost">MySQL · romelytics</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero card">
+    <div class="hero-text">
+      <h2>Find a hotel by location. See what the NLP says about it.</h2>
+      <p>Every review is scored with a custom sentiment lexicon and VADER. The hotel score is the average hybrid score of its reviews. The hotel rank uses a ranked score: (reviews × hybrid + 10 × average) / (reviews + 10). A hotel with very few reviews moves toward the average, so 1 good review cannot make it the best hotel. Open any hotel to read all reviews and the steps of the NLP for each one.</p>
+    </div>
+    <div class="summary-strip" id="summaryStrip">
+      <div class="sum-box"><span>Hotels</span><b id="sumHotels">—</b></div>
+      <div class="sum-box"><span>Reviews scored</span><b id="sumReviews">—</b></div>
+      <div class="sum-box"><span>Average hybrid score</span><b id="sumHybrid">—</b></div>
+    </div>
+  </section>
+
+  <section class="filters card" id="filterBar">
+    <div class="filter-group grow">
+      <label for="fQ">Search hotel</label>
+      <input type="search" id="fQ" placeholder="Hotel name, e.g. Trastevere, Colosseo…" autocomplete="off">
+    </div>
+    <div class="filter-group">
+      <label for="fNb">Location (neighbourhood)</label>
+      <select id="fNb"><option value="">All neighbourhoods</option></select>
+    </div>
+    <div class="filter-group">
+      <label for="fRt">Room type</label>
+      <select id="fRt"><option value="">All room types</option></select>
+    </div>
+    <div class="filter-group">
+      <label for="fMin">Minimum reviews</label>
+      <select id="fMin">
+        <option value="">Any number</option>
+        <option value="3">At least 3</option>
+        <option value="10">At least 10</option>
+        <option value="25">At least 25</option>
+        <option value="50">At least 50</option>
+        <option value="100">At least 100</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="fSort">Sort by</label>
+      <select id="fSort">
+        <option value="score_desc">Ranked score: high to low</option>
+        <option value="score_asc">Ranked score: low to high</option>
+        <option value="reviews_desc">Most scored reviews</option>
+        <option value="name_asc">Hotel name A–Z</option>
+      </select>
+    </div>
+    <button id="resetBtn" class="btn">Reset</button>
+  </section>
+
+  <div class="list-bar">
+    <span id="listCount" class="hint">Loading hotels…</span>
+    <span class="hint">Click a hotel to see its score and all its reviews</span>
+  </div>
+
+  <section id="listView">
+    <div class="hotel-grid" id="hotelGrid"></div>
+    <div class="pager" id="pager"></div>
+  </section>
+
+  <section id="detailView" hidden>
+    <div id="hotelDetail"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  RomeLytics · NLP scores read from MySQL database <code>romelytics</code> · review text: Inside Airbnb Rome dataset
+</footer>
+
+<script src="/static/app.js?v=4"></script>
+</body>
+</html>

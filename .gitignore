@@ -1,0 +1,17 @@
+# DB dump and local data
+db/
+cache/
+*.sql
+*.sql.gz
+
+# Env
+.env
+.venv
+
+# Python
+__pycache__/
+*.pyc
+
+# IDE
+.vscode/
+.idea/
