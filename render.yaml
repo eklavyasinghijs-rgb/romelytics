@@ -4,7 +4,7 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    repo: https://github.com/eklavyasinghijs-rgb/romelytics.git
+    repo: https://github.com/eklavyasinghijs-rgb/romelytics
     branch: main
     dockerfilePath: ./Dockerfile
     dockerContext: .

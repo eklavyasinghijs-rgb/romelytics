@@ -59,7 +59,7 @@ def main():
     ap.add_argument("--apply", action="store_true", help="Call the Render API.")
     ap.add_argument("--trigger-deploy", action="store_true", help="Start a deploy after setup.")
     ap.add_argument("--name", default="romelytics")
-    ap.add_argument("--repo", default="https://github.com/eklavyasinghijs-rgb/romelytics.git")
+    ap.add_argument("--repo", default="https://github.com/eklavyasinghijs-rgb/romelytics")
     ap.add_argument("--branch", default="main")
     ap.add_argument("--plan", default="free")
     ap.add_argument("--region", default="singapore")
