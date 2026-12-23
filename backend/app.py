@@ -1,8 +1,5 @@
 """RomeLytics API - NLP hotel review sentiment over Rome Airbnb data in MySQL."""
-import hashlib
-import io
 import math
-import urllib.request
 from pathlib import Path
 from typing import Optional
 
@@ -10,14 +7,13 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from PIL import Image
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL
 
 from cache import MemoryCache
 from config import (
     CACHE_TTL_SECONDS, FRONTEND_DIR, MYSQL_DB, MYSQL_HOST, MYSQL_PASSWORD,
-    MYSQL_PORT, MYSQL_SSL, MYSQL_SSL_CA, MYSQL_USER, PHOTO_CACHE_DIR,
+    MYSQL_PORT, MYSQL_SSL, MYSQL_SSL_CA, MYSQL_USER,
 )
 from sentiment_engine_v2 import explain_review_v2
 
@@ -149,39 +145,19 @@ def health():
 
 @app.get("/api/photo/{listing_id}")
 def photo(listing_id: int):
-    """Serve a small cached copy of a listing photo (downloaded from Airbnb once)."""
+    """Redirect to the listing photo on the Airbnb image CDN.
+
+    The server does not download or resize photos. Downloading many photos at
+    once used too much memory on the free Render plan and caused 502 errors.
+    The browser loads the photo directly from the CDN and caches it.
+    """
     with engine.connect() as conn:
         row = conn.execute(text(
             "SELECT picture_url FROM listings WHERE id = :id"
         ), {"id": listing_id}).first()
     if not row or not row[0]:
         raise HTTPException(status_code=404, detail="No photo for this listing")
-    url = str(row[0])
-    PHOTO_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    path = PHOTO_CACHE_DIR / (hashlib.sha1(url.encode("utf-8")).hexdigest() + ".jpg")
-    if not path.exists():
-        try:
-            req = urllib.request.Request(
-                url, headers={
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                                  "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
-                    "Accept": "image/avif,image/webp,image/*,*/*;q=0.8",
-                    "Referer": "https://www.airbnb.com/",
-                }
-            )
-            with urllib.request.urlopen(req, timeout=25) as resp:
-                raw = resp.read()
-            img = Image.open(io.BytesIO(raw)).convert("RGB")
-            img.thumbnail((960, 960))
-            img.save(path, "JPEG", quality=82, optimize=True)
-        except Exception as exc:
-            print(f"photo download failed for listing {listing_id}: "
-                  f"{type(exc).__name__}: {exc}", flush=True)
-            # Fall back to the original image URL so the browser can load it.
-            return RedirectResponse(url=url, status_code=302)
-    return FileResponse(
-        path, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"}
-    )
+    return RedirectResponse(url=str(row[0]), status_code=302)
 
 
 @app.get("/api/meta")
