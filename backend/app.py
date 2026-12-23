@@ -8,7 +8,7 @@ from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from sqlalchemy import create_engine, text
@@ -174,8 +174,11 @@ def photo(listing_id: int):
             img = Image.open(io.BytesIO(raw)).convert("RGB")
             img.thumbnail((960, 960))
             img.save(path, "JPEG", quality=82, optimize=True)
-        except Exception:
-            raise HTTPException(status_code=502, detail="Photo download failed")
+        except Exception as exc:
+            print(f"photo download failed for listing {listing_id}: "
+                  f"{type(exc).__name__}: {exc}", flush=True)
+            # Fall back to the original image URL so the browser can load it.
+            return RedirectResponse(url=url, status_code=302)
     return FileResponse(
         path, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"}
     )
