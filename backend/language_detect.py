@@ -126,12 +126,29 @@ DE_WEAK = set("""
 in an am im zum zur von zu mit auf für bei
 """.split())
 
+PT_STRONG = set("""
+não nao obrigado obrigada anfitrião anfitriã anfitriao anfitria localização localizacao
+ótimo otima ótima otimo excelente perfeito perfeita limpo limpa muito mas porém porem embora
+contudo também tambem apartamento quarto banheiro cozinha máquina maquina geladeira roupa
+estadia café cafe ônibus onibus estação estacao bairro dias noites semana ficamos gostamos
+gostei recomendo voltaremos chaves toalhas supermercado farmácia farmacia restaurante
+pequeno pequena tudo nada nunca sempre estão estao está esta são sao foi foram temos vamos
+você voce vocês voces não nao lixo elevador edifício edificio prédio predio
+""".split())
+
+PT_WEAK = set("""
+um uma uns umas do da dos das em no na nos nas ao aos à às pelo pela com para por que se e ou
+mas ele ela eles elas eu meu minha seu sua nosso nossa aqui onde quando como quem até ate
+mais menos já ja só so bem
+""".split())
+
 LANG_SETS = {
     "it": (IT_STRONG, IT_WEAK),
     "en": (EN_STRONG, EN_WEAK),
     "es": (ES_STRONG, ES_WEAK),
     "fr": (FR_STRONG, FR_WEAK),
     "de": (DE_STRONG, DE_WEAK),
+    "pt": (PT_STRONG, PT_WEAK),
 }
 
 
@@ -207,3 +224,47 @@ def is_italian_text(text):
         return strong_it >= 2 and it_score >= other_max + 2
     # detector says another language: accept Italian only with strong marker evidence
     return strong_it >= 3 and it_score >= other_max + 4
+
+
+# Languages that the multilingual scorer handles with their own lexicon.
+LANG_CODES = ("en", "es", "de", "it", "fr", "pt")
+_UTOK_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
+
+
+def detect_language(text):
+    """Return 'en', 'es', 'de', 'it', 'fr', 'pt', or 'other' for a review text.
+
+    Rule: count marker words per language, then check langdetect.
+    - non-Latin script -> 'other'
+    - langdetect very sure (>= 0.85) about a known language -> that language
+    - langdetect fairly sure (>= 0.60) and markers do not clearly disagree -> that language
+    - markers clearly dominate (>= 6 points) -> best marker language
+    - otherwise langdetect answer if known, else 'other'
+    """
+    lead = lead_text(text)
+    letters = [ch for ch in lead if ch.isalpha()]
+    if not letters:
+        return "other"
+    latin = sum(1 for ch in letters if ch < "\u0250")
+    if latin / len(letters) < 0.7:
+        return "other"
+    tokens = _UTOK_RE.findall(lead)
+    if not tokens:
+        return "other"
+    scores, _ = marker_scores(tokens)
+    best_marker = max(scores, key=scores.get)
+    try:
+        langs = detect_langs(lead)
+    except Exception:
+        langs = []
+    top = langs[0] if langs else None
+    top_ok = top is not None and top.lang in LANG_CODES
+    if top_ok and top.prob >= 0.85:
+        return top.lang
+    if top_ok and top.prob >= 0.60 and scores[top.lang] >= scores[best_marker] - 2:
+        return top.lang
+    if scores[best_marker] >= 6 and (not top_ok or scores[best_marker] >= scores[top.lang] + 2):
+        return best_marker
+    if top_ok:
+        return top.lang
+    return "other"

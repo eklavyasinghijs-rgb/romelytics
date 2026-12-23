@@ -17,14 +17,21 @@ from sqlalchemy.engine import URL
 from cache import MemoryCache
 from config import (
     CACHE_TTL_SECONDS, FRONTEND_DIR, MYSQL_DB, MYSQL_HOST, MYSQL_PASSWORD,
-    MYSQL_PORT, MYSQL_USER, PHOTO_CACHE_DIR,
+    MYSQL_PORT, MYSQL_SSL, MYSQL_SSL_CA, MYSQL_USER, PHOTO_CACHE_DIR,
 )
-from sentiment_engine import explain_review
+from sentiment_engine_v2 import explain_review_v2
 
 app = FastAPI(title="RomeLytics API", version="2.0.0")
 app.add_middleware(
     CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
 )
+
+_connect_args = {}
+if MYSQL_SSL:
+    _ssl = {"check_hostname": True}
+    if MYSQL_SSL_CA:
+        _ssl["ca"] = MYSQL_SSL_CA
+    _connect_args["ssl"] = _ssl
 
 engine = create_engine(
     URL.create(
@@ -32,6 +39,7 @@ engine = create_engine(
         host=MYSQL_HOST, port=MYSQL_PORT, database=MYSQL_DB,
         query={"charset": "utf8mb4"},
     ),
+    connect_args=_connect_args,
     pool_pre_ping=True, pool_recycle=1800,
 )
 cache = MemoryCache(ttl_seconds=CACHE_TTL_SECONDS)
@@ -302,7 +310,7 @@ def hotel_detail(
         )
         reviews = conn.execute(text(f"""
             SELECT review_id, review_date, comments, lexical_score, vader_compound,
-                   hybrid_score, sentiment
+                   hybrid_score, sentiment, language, model_polarity, model_label
             FROM review_sentiment WHERE listing_id = :id
             ORDER BY {order} LIMIT :limit OFFSET :offset
         """), {"id": listing_id, "limit": page_size, "offset": (page - 1) * page_size}).fetchall()
@@ -336,7 +344,9 @@ def hotel_detail(
                 {"review_id": str(int(r[0])), "date": str(r[1]) if r[1] else None,
                  "comments": r[2] or "", "lexical_score": clean_number(r[3], 4),
                  "vader_compound": clean_number(r[4], 4),
-                 "hybrid_score": clean_number(r[5], 4), "sentiment": r[6]}
+                 "hybrid_score": clean_number(r[5], 4), "sentiment": r[6],
+                 "language": r[7] or "en",
+                 "model_polarity": clean_number(r[8], 4), "model_label": r[9]}
                 for r in reviews
             ],
         },
@@ -350,13 +360,18 @@ def review_explain(review_id: int):
         row = conn.execute(text("""
             SELECT rs.review_id, rs.listing_id, rs.review_date, rs.comments,
                    rs.lexical_score, rs.vader_compound, rs.hybrid_score, rs.sentiment,
-                   l.name, l.neighbourhood_cleansed, l.listing_url
+                   l.name, l.neighbourhood_cleansed, l.listing_url,
+                   rs.language, rs.model_polarity, rs.model_label
             FROM review_sentiment rs LEFT JOIN listings l ON l.id = rs.listing_id
             WHERE rs.review_id = :id
         """), {"id": review_id}).first()
     if not row:
         raise HTTPException(status_code=404, detail="Review not found")
-    explain = explain_review(row[3] or "")
+    language = row[11] or "en"
+    explain = explain_review_v2(
+        row[3] or "", language=language,
+        model_polarity=clean_number(row[12], 4), model_label=row[13],
+    )
     return {
         "review": {
             "review_id": str(int(row[0])), "listing_id": str(int(row[1])),
@@ -364,6 +379,8 @@ def review_explain(review_id: int):
             "lexical_score": clean_number(row[4], 4),
             "vader_compound": clean_number(row[5], 4),
             "hybrid_score": clean_number(row[6], 4), "sentiment": row[7],
+            "language": language,
+            "model_polarity": clean_number(row[12], 4), "model_label": row[13],
         },
         "hotel": {
             "id": str(int(row[1])), "name": row[8], "neighbourhood": row[9],

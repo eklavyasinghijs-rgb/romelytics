@@ -9,10 +9,17 @@ cache/
 .venv
 .railway-token
 .github-token
+.tidb-api
+.tidb-ca.pem
+.env.tidb
+.env.render
 
 # Python
 __pycache__/
 *.pyc
+
+# Nested clone, not part of this repo
+romelytics/
 
 # IDE
 .vscode/

@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: romelytics
+    runtime: docker
+    plan: free
+    region: singapore
+    repo: https://github.com/eklavyasinghijs-rgb/romelytics.git
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: off
+    envVars:
+      - key: ROMELYTICS_DB_HOST
+        sync: false
+      - key: ROMELYTICS_DB_PORT
+        sync: false
+      - key: ROMELYTICS_DB_USER
+        sync: false
+      - key: ROMELYTICS_DB_PASSWORD
+        sync: false
+      - key: ROMELYTICS_DB_NAME
+        value: romelytics_ml
+      - key: ROMELYTICS_DB_SSL
+        value: "true"

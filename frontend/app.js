@@ -164,8 +164,11 @@
       '<div class="review-top"><span class="sent-badge ' + cls + '">' + esc(rv.sentiment || label(rv.hybrid_score)) + " · hybrid " + score3(rv.hybrid_score) + "</span>" +
       '<span class="review-date">' + esc(rv.date || "—") + "</span></div>" +
       '<p class="review-text">' + esc(rv.comments || "(no text)") + "</p>" +
-      '<div class="review-scores"><span>Lexical <b>' + score3(rv.lexical_score) + "</b></span><span>VADER <b>" + score3(rv.vader_compound) +
-      "</b></span><span>Hybrid <b>" + score3(rv.hybrid_score) + '</b></span><span class="review-open-hint">See NLP steps →</span></div></div>';
+      '<div class="review-scores"><span>Lexical <b>' + score3(rv.lexical_score) + "</b></span>" +
+      (rv.language && rv.language !== "en"
+        ? '<span>Model <b>' + score3(rv.model_polarity) + "</b></span><span>Lang <b>" + esc(rv.language) + "</b></span>"
+        : '<span>VADER <b>' + score3(rv.vader_compound) + "</b></span>") +
+      '<span>Hybrid <b>' + score3(rv.hybrid_score) + '</b></span><span class="review-open-hint">See NLP steps →</span></div></div>';
   }
 
   function renderDetail() {
@@ -296,6 +299,8 @@
     const ex = data.explain, rv = data.review, h = data.hotel;
     const cls = "st-" + (ex.hybrid_sentiment || "neutral");
     const v = ex.vader;
+    const m = ex.model;
+    const lang = ex.language || "en";
     const bar = (val, c) =>
       '<div class="vader-bar"><span style="width:' + (100 * Math.max(0, Math.min(1, val))).toFixed(1) + "%;background:" + c + '"></span></div>';
     const toks = (list) => (list || []).length
@@ -319,7 +324,7 @@
         '<div class="nlp-steps">' +
           '<div class="nlp-step span-2"><h5>Step 1 · Review text</h5><p class="nlp-review">' + esc(ex.review || "(no text)") + "</p></div>" +
           '<div class="nlp-step"><h5>Step 2 · Tokens <small>(' + ex.tokens.length + " words, lower case, letters only)</small></h5><div class=\"tok-list\">" + toks(ex.tokens) + "</div></div>" +
-          '<div class="nlp-step"><h5>Step 3 · Stemmed tokens <small>(Porter stemmer)</small></h5><div class="tok-list">' + toks(ex.stemmed) + "</div></div>" +
+          '<div class="nlp-step"><h5>Step 3 · ' + (lang === "en" ? "Stemmed tokens <small>(Porter stemmer)</small>" : "Lower-case tokens") + '</h5><div class="tok-list">' + toks(ex.stemmed) + "</div></div>" +
           '<div class="nlp-step"><h5>Step 4 · Negations <small>(next 4 words flip polarity)</small></h5><div class="tok-list">' +
             (ex.negations.length ? ex.negations.map((w) => '<span class="word-chip w-negation">' + esc(w) + "</span>").join("") : '<span class="muted">None</span>') + "</div></div>" +
           '<div class="nlp-step"><h5>Step 5 · Clauses and lexicon matches <small>(split at but / however / although …; last clause has more weight)</small></h5>' + clausesHtml + "</div>" +
@@ -330,17 +335,33 @@
           "</div>" +
           '<div class="nlp-step"><h5>Step 7 · Lexical score</h5><p>(positive hits − negative hits) / all lexicon hits = (' + score3(ex.pos_hits) + " − " + score3(ex.neg_hits) + ") / " + score3(ex.lexicon_hits_total) + " = <b>" + score3(ex.lexical_score) + "</b></p>" +
             (ex.lexicon_hits_total === 0 ? '<p class="muted">No lexicon word matched, so the lexical score is 0.</p>' : "") + "</div>" +
-          '<div class="nlp-step"><h5>Step 8 · VADER scores <small>(NLTK SentimentIntensityAnalyzer)</small></h5>' +
-            '<div class="vader-grid">' +
-              "<div><span>Positive</span>" + bar(v.pos, "#34d399") + "<b>" + v.pos.toFixed(3) + "</b></div>" +
-              "<div><span>Neutral</span>" + bar(v.neu, "#94a3b8") + "<b>" + v.neu.toFixed(3) + "</b></div>" +
-              "<div><span>Negative</span>" + bar(v.neg, "#fb7185") + "<b>" + v.neg.toFixed(3) + "</b></div>" +
-              "<div><span>Compound</span>" + bar((v.compound + 1) / 2, "#818cf8") + "<b>" + v.compound.toFixed(3) + "</b></div>" +
-            "</div></div>" +
+          (v
+            ? '<div class="nlp-step"><h5>Step 8 · VADER scores <small>(NLTK SentimentIntensityAnalyzer)</small></h5>' +
+                '<div class="vader-grid">' +
+                  "<div><span>Positive</span>" + bar(v.pos, "#34d399") + "<b>" + v.pos.toFixed(3) + "</b></div>" +
+                  "<div><span>Neutral</span>" + bar(v.neu, "#94a3b8") + "<b>" + v.neu.toFixed(3) + "</b></div>" +
+                  "<div><span>Negative</span>" + bar(v.neg, "#fb7185") + "<b>" + v.neg.toFixed(3) + "</b></div>" +
+                  "<div><span>Compound</span>" + bar((v.compound + 1) / 2, "#818cf8") + "<b>" + v.compound.toFixed(3) + "</b></div>" +
+                "</div></div>"
+            : '<div class="nlp-step"><h5>Step 8 · Model polarity <small>(multilingual sentiment model)</small></h5>' +
+                (m
+                  ? '<p>Language: <b>' + esc(lang) + '</b></p>' +
+                    '<div class="vader-grid">' +
+                      "<div><span>Polarity</span>" + bar((m.polarity + 1) / 2, "#818cf8") + "<b>" + score3(m.polarity) + "</b></div>" +
+                    "</div><p class=\"muted\">VADER does not run on this language.</p>"
+                  : '<p class="muted">No model score stored.</p>') +
+                "</div>") +
           '<div class="nlp-step span-2"><h5>Step 9 · Hybrid score and final label</h5>' +
-            "<p>hybrid = 0.35 × lexical + 0.65 × VADER compound = 0.35 × (" + score3(ex.lexical_score) + ") + 0.65 × (" + score3(v.compound) + ") = <b>" + score3(ex.hybrid_score) + "</b></p>" +
+            (v
+              ? "<p>hybrid = 0.35 × lexical + 0.65 × VADER compound = 0.35 × (" + score3(ex.lexical_score) + ") + 0.65 × (" + score3(v.compound) + ") = <b>" + score3(ex.hybrid_score) + "</b></p>"
+              : (m
+                ? (lang === "other"
+                  ? "<p>hybrid = model polarity = <b>" + score3(ex.hybrid_score) + "</b></p>"
+                  : "<p>hybrid = 0.35 × lexical + 0.65 × model polarity = 0.35 × (" + score3(ex.lexical_score) + ") + 0.65 × (" + score3(m.polarity) + ") = <b>" + score3(ex.hybrid_score) + "</b></p>")
+                : "<p>hybrid = lexical = <b>" + score3(ex.hybrid_score) + "</b></p>")) +
             '<div class="nlp-final-label"><span class="sent-badge ' + cls + '">' + esc(ex.hybrid_sentiment) + "</span>" +
-            '<span class="hint">Thresholds: ≥ 0.05 positive · ≤ −0.05 negative · else neutral. VADER-only label: ' + esc(ex.vader_sentiment) + "</span></div>" +
+            '<span class="hint">Thresholds: ≥ 0.05 positive · ≤ −0.05 negative · else neutral.' +
+              (lang === "en" ? " VADER-only label: " + esc(ex.vader_sentiment) : "") + "</span></div>" +
           "</div>" +
         "</div></div>";
   }

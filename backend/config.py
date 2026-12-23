@@ -57,6 +57,17 @@ MYSQL_USER = _db["user"]
 MYSQL_PASSWORD = _db["password"]
 MYSQL_DB = _db["name"]
 
+def _flag(*names):
+    for name in names:
+        value = _clean(os.environ.get(name)).lower()
+        if value:
+            return value in ("1", "true", "yes", "on")
+    return False
+
+# TLS for the database connection. TiDB Cloud needs it. Auto-on for tidbcloud.com.
+MYSQL_SSL = _flag("ROMELYTICS_DB_SSL", "MYSQL_SSL") or MYSQL_HOST.endswith("tidbcloud.com")
+MYSQL_SSL_CA = _clean(os.environ.get("ROMELYTICS_DB_SSL_CA")) or _clean(os.environ.get("MYSQL_SSL_CA"))
+
 DATA_DIR = Path(os.environ.get("ROMELYTICS_DATA_DIR", r"C:\Users\Eklavya\Downloads\rome_clean"))
 LISTINGS_CSV = DATA_DIR / "listings_clean.csv"
 REVIEWS_CSV = DATA_DIR / "reviews_clean.csv"
