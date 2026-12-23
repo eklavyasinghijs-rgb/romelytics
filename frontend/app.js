@@ -41,7 +41,7 @@
   const roomClass = (rt) => "rt-" + String(rt || "").toLowerCase().replace(/[^a-z]+/g, "-");
   const photoHtml = (h) => {
     const img = h.picture_url
-      ? '<img src="/api/photo/' + esc(h.id) + '" alt="Photo of ' + esc(h.name) + '" decoding="async" ' +
+      ? '<img src="/api/photo/' + esc(h.id) + '" alt="Photo of ' + esc(h.name) + '" loading="lazy" decoding="async" ' +
         "onerror=\"this.parentNode.classList.add('no-photo');this.remove()\">"
       : "";
     return '<div class="hotel-fallback"><span>' + esc(h.room_type || "Stay") + '</span></div>' + img;
