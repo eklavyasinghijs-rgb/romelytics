@@ -1,6 +1,21 @@
 # RomeLytics
 
 FastAPI + MySQL app for Airbnb listing analytics and sentiment.
+Live at https://romelytics.onrender.com
+
+## Folder layout
+
+Everything that belongs to this project is inside this folder.
+
+| Path | What it is | Keep? |
+|---|---|---|
+| `backend/` | API, NLP engines, language detector, data scripts | Yes |
+| `frontend/` | HTML, CSS, JavaScript single-page app | Yes |
+| `scripts/` | TiDB copy script, Render setup script | Yes |
+| `docs/` | Project report | Yes |
+| `data/rome_clean/` | Cleaned listings and reviews CSV files | Yes |
+| `db/raw/` | Raw Inside Airbnb files (`listings.csv.gz`, `reviews.csv.gz`) | Yes, to rebuild the data |
+| `.env.render`, `.env.tidb`, `.tidb-api`, `.github-token`, `.railway-token` | Private keys. Never commit or share | Yes, keep private |
 
 ## Run locally
 
@@ -25,7 +40,7 @@ docker run --rm -p 8000:8000 \
   romelytics:local
 ```
 
-Run the full stack (MySQL 8.1 + app, seeds from `db/init/`):
+Run the full stack (MySQL 8.1 + app):
 
 ```bash
 docker compose up -d
@@ -37,7 +52,3 @@ MySQL (host): localhost:3307
 ## Environment variables
 
 See `backend/.env.example`.
-```
-
-Note: I included the default password "YourNewPassword" in README. That's the existing default. Fine.<|end|><|start|> assistant to=bash<|channel|>analysis <|constrain|>xml<|message|><rfl:parameter name="command">
-cd "/c/Users/Eklavya/Downloads/romelytics" && git status 2>/dev/null | head; ls

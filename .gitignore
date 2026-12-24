@@ -24,3 +24,7 @@ romelytics/
 # IDE
 .vscode/
 .idea/
+
+# Local project data (not in git)
+/data/
+/archive/

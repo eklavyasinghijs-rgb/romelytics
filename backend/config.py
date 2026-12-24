@@ -68,17 +68,17 @@ def _flag(*names):
 MYSQL_SSL = _flag("ROMELYTICS_DB_SSL", "MYSQL_SSL") or MYSQL_HOST.endswith("tidbcloud.com")
 MYSQL_SSL_CA = _clean(os.environ.get("ROMELYTICS_DB_SSL_CA")) or _clean(os.environ.get("MYSQL_SSL_CA"))
 
-DATA_DIR = Path(os.environ.get("ROMELYTICS_DATA_DIR", r"C:\Users\Eklavya\Downloads\rome_clean"))
+DATA_DIR = Path(os.environ.get("ROMELYTICS_DATA_DIR", str(PROJECT_DIR / "data" / "rome_clean")))
 LISTINGS_CSV = DATA_DIR / "listings_clean.csv"
 REVIEWS_CSV = DATA_DIR / "reviews_clean.csv"
 # Full Inside Airbnb file with photos, descriptions and URLs (optional, for enrich_details.py)
 FULL_LISTINGS_GZ = Path(os.environ.get(
-    "ROMELYTICS_FULL_LISTINGS", str(DATA_DIR.parent / "listings.csv.gz")
+    "ROMELYTICS_FULL_LISTINGS", str(PROJECT_DIR / "db" / "raw" / "listings.csv.gz")
 ))
 
 # Full Inside Airbnb reviews file with review text (for score_sentiment.py)
 FULL_REVIEWS_GZ = Path(os.environ.get(
-    "ROMELYTICS_FULL_REVIEWS", str(DATA_DIR.parent / "reviews.csv.gz")
+    "ROMELYTICS_FULL_REVIEWS", str(PROJECT_DIR / "db" / "raw" / "reviews.csv.gz")
 ))
 
 FRONTEND_DIR = PROJECT_DIR / "frontend"
